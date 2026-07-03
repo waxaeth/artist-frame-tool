@@ -1,0 +1,291 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Artist Social Frame Generator</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #08080d;
+      color: white;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 32px 16px;
+    }
+
+    .wrap {
+      width: 100%;
+      max-width: 760px;
+      text-align: center;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 32px;
+    }
+
+    p {
+      color: #b8b8c8;
+      margin: 0 0 24px;
+      line-height: 1.5;
+    }
+
+    .controls {
+      display: grid;
+      gap: 14px;
+      margin-bottom: 20px;
+      background: #15151d;
+      padding: 18px;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 16px;
+    }
+
+    label {
+      text-align: left;
+      font-size: 14px;
+      color: #e6e6f0;
+      display: grid;
+      gap: 8px;
+    }
+
+    input[type="file"],
+    input[type="range"] {
+      width: 100%;
+    }
+
+    .buttons {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 18px;
+    }
+
+    button {
+      background: white;
+      color: #08080d;
+      border: 0;
+      padding: 13px 20px;
+      border-radius: 999px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 15px;
+    }
+
+    button.secondary {
+      background: #262635;
+      color: white;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    canvas {
+      width: 100%;
+      max-width: 540px;
+      aspect-ratio: 1 / 1;
+      background: #20202b;
+      border-radius: 18px;
+      cursor: grab;
+      touch-action: none;
+      box-shadow: 0 20px 80px rgba(0,0,0,0.45);
+    }
+
+    canvas:active {
+      cursor: grabbing;
+    }
+
+    .hint {
+      font-size: 13px;
+      color: #8f8fa3;
+      margin-top: 12px;
+    }
+  </style>
+</head>
+
+<body>
+  <main class="wrap">
+    <h1>Create Your Social Post</h1>
+    <p>Upload your artwork, position it inside the frame, then download the final image.</p>
+
+    <div class="controls">
+      <label>
+        Upload artwork
+        <input id="upload" type="file" accept="image/png,image/jpeg,image/webp" />
+      </label>
+
+      <label>
+        Zoom
+        <input id="zoom" type="range" min="0.5" max="3" step="0.01" value="1" />
+      </label>
+    </div>
+
+    <canvas id="canvas" width="1080" height="1080"></canvas>
+
+    <div class="buttons">
+      <button id="download" disabled>Download Image</button>
+      <button id="reset" class="secondary" disabled>Reset Position</button>
+    </div>
+
+    <div class="hint">
+      Drag the artwork to reposition it. Use the zoom slider to resize.
+    </div>
+  </main>
+
+  <script>
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+
+    const upload = document.getElementById("upload");
+    const zoomInput = document.getElementById("zoom");
+    const downloadBtn = document.getElementById("download");
+    const resetBtn = document.getElementById("reset");
+
+    const SIZE = 1080;
+
+    const frame = new Image();
+    frame.src = "frame.png";
+
+    let userImage = null;
+    let baseScale = 1;
+    let imageScale = 1;
+    let offsetX = 0;
+    let offsetY = 0;
+
+    let dragging = false;
+    let lastX = 0;
+    let lastY = 0;
+
+    frame.onload = draw;
+
+    upload.addEventListener("change", event => {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+
+      reader.onload = e => {
+        userImage = new Image();
+
+        userImage.onload = () => {
+          baseScale = Math.max(SIZE / userImage.width, SIZE / userImage.height);
+          imageScale = baseScale;
+          zoomInput.value = 1;
+          offsetX = 0;
+          offsetY = 0;
+
+          downloadBtn.disabled = false;
+          resetBtn.disabled = false;
+
+          draw();
+        };
+
+        userImage.src = e.target.result;
+      };
+
+      reader.readAsDataURL(file);
+    });
+
+    zoomInput.addEventListener("input", () => {
+      if (!userImage) return;
+      imageScale = baseScale * parseFloat(zoomInput.value);
+      draw();
+    });
+
+    resetBtn.addEventListener("click", () => {
+      if (!userImage) return;
+      imageScale = baseScale;
+      zoomInput.value = 1;
+      offsetX = 0;
+      offsetY = 0;
+      draw();
+    });
+
+    function pointer(event) {
+      const rect = canvas.getBoundingClientRect();
+      const source = event.touches ? event.touches[0] : event;
+
+      return {
+        x: (source.clientX - rect.left) * (SIZE / rect.width),
+        y: (source.clientY - rect.top) * (SIZE / rect.height)
+      };
+    }
+
+    function startDrag(event) {
+      if (!userImage) return;
+
+      dragging = true;
+      const pos = pointer(event);
+      lastX = pos.x;
+      lastY = pos.y;
+    }
+
+    function drag(event) {
+      if (!dragging || !userImage) return;
+      event.preventDefault();
+
+      const pos = pointer(event);
+
+      offsetX += pos.x - lastX;
+      offsetY += pos.y - lastY;
+
+      lastX = pos.x;
+      lastY = pos.y;
+
+      draw();
+    }
+
+    function stopDrag() {
+      dragging = false;
+    }
+
+    canvas.addEventListener("mousedown", startDrag);
+    canvas.addEventListener("mousemove", drag);
+    window.addEventListener("mouseup", stopDrag);
+
+    canvas.addEventListener("touchstart", startDrag);
+    canvas.addEventListener("touchmove", drag, { passive: false });
+    window.addEventListener("touchend", stopDrag);
+
+    function draw() {
+      ctx.clearRect(0, 0, SIZE, SIZE);
+
+      ctx.fillStyle = "#111";
+      ctx.fillRect(0, 0, SIZE, SIZE);
+
+      if (userImage) {
+        const width = userImage.width * imageScale;
+        const height = userImage.height * imageScale;
+
+        const x = (SIZE - width) / 2 + offsetX;
+        const y = (SIZE - height) / 2 + offsetY;
+
+        ctx.drawImage(userImage, x, y, width, height);
+      }
+
+      if (frame.complete) {
+        ctx.drawImage(frame, 0, 0, SIZE, SIZE);
+      }
+    }
+
+    downloadBtn.addEventListener("click", () => {
+      const link = document.createElement("a");
+      link.download = "artist-social-frame.png";
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    });
+
+    draw();
+  </script>
+</body>
+</html>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Artist Social Frame Generator</title>
+  <title>Afyniti Featured Artist Frame Generator</title>
 
   <style>
     * {
@@ -16,36 +16,57 @@
       background: #08080d;
       color: white;
       min-height: 100vh;
-      display: flex;
-      justify-content: center;
-      padding: 32px 16px;
+      padding: 32px 18px;
     }
 
-    .wrap {
+    .page {
       width: 100%;
-      max-width: 760px;
+      max-width: 1180px;
+      margin: 0 auto;
+    }
+
+    .header {
       text-align: center;
+      margin-bottom: 28px;
     }
 
     h1 {
       margin: 0 0 8px;
-      font-size: 32px;
+      font-size: clamp(28px, 4vw, 44px);
+      line-height: 1.05;
     }
 
-    p {
+    .intro {
       color: #b8b8c8;
-      margin: 0 0 24px;
+      margin: 0 auto;
+      max-width: 680px;
       line-height: 1.5;
+      font-size: 16px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(320px, 0.9fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .panel {
+      background: #15151d;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: 0 20px 80px rgba(0,0,0,0.35);
+    }
+
+    .generator {
+      text-align: center;
     }
 
     .controls {
       display: grid;
       gap: 14px;
-      margin-bottom: 20px;
-      background: #15151d;
-      padding: 18px;
-      border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 16px;
+      margin-bottom: 18px;
     }
 
     label {
@@ -59,6 +80,21 @@
     input[type="file"],
     input[type="range"] {
       width: 100%;
+    }
+
+    canvas {
+      width: 100%;
+      max-width: 560px;
+      aspect-ratio: 1 / 1;
+      background: #20202b;
+      border-radius: 18px;
+      cursor: grab;
+      touch-action: none;
+      box-shadow: 0 20px 80px rgba(0,0,0,0.45);
+    }
+
+    canvas:active {
+      cursor: grabbing;
     }
 
     .buttons {
@@ -78,6 +114,11 @@
       font-weight: 700;
       cursor: pointer;
       font-size: 15px;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
     }
 
     button.secondary {
@@ -85,61 +126,146 @@
       color: white;
     }
 
+    button.green {
+      background: #9bb84f;
+      color: white;
+    }
+
     button:disabled {
       opacity: 0.45;
       cursor: not-allowed;
-    }
-
-    canvas {
-      width: 100%;
-      max-width: 540px;
-      aspect-ratio: 1 / 1;
-      background: #20202b;
-      border-radius: 18px;
-      cursor: grab;
-      touch-action: none;
-      box-shadow: 0 20px 80px rgba(0,0,0,0.45);
-    }
-
-    canvas:active {
-      cursor: grabbing;
+      transform: none;
     }
 
     .hint {
       font-size: 13px;
       color: #8f8fa3;
       margin-top: 12px;
+      line-height: 1.4;
+    }
+
+    .tweet-panel h2 {
+      margin: 0 0 8px;
+      font-size: 26px;
+      line-height: 1.15;
+    }
+
+    .tweet-panel p {
+      color: #b8b8c8;
+      line-height: 1.5;
+      margin: 0 0 16px;
+    }
+
+    .tweet-box {
+      width: 100%;
+      min-height: 260px;
+      resize: vertical;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 16px;
+      background: #09090f;
+      color: white;
+      padding: 16px;
+      font-size: 16px;
+      line-height: 1.5;
+      font-family: Arial, sans-serif;
+      outline: none;
+    }
+
+    .tweet-box:focus {
+      border-color: rgba(155,184,79,0.8);
+    }
+
+    .tweet-actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    .small-note {
+      color: #8f8fa3;
+      font-size: 13px;
+      line-height: 1.45;
+      margin-top: 14px;
+    }
+
+    @media (max-width: 900px) {
+      body {
+        padding: 22px 14px;
+      }
+
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .panel {
+        padding: 16px;
+      }
+
+      .tweet-box {
+        min-height: 230px;
+      }
     }
   </style>
 </head>
 
 <body>
-  <main class="wrap">
-    <h1>Create Your Social Post</h1>
-    <p>Upload your artwork, position it inside the frame, then download the final image.</p>
+  <main class="page">
+    <header class="header">
+      <h1>Afyniti Featured Artist Frame</h1>
+      <p class="intro">
+        Upload your artwork, position it inside the Futurist artist frame, download your image, then copy the suggested post text.
+      </p>
+    </header>
 
-    <div class="controls">
-      <label>
-        Upload artwork
-        <input id="upload" type="file" accept="image/png,image/jpeg,image/webp" />
-      </label>
+    <section class="layout">
+      <div class="panel generator">
+        <div class="controls">
+          <label>
+            Upload artwork
+            <input id="upload" type="file" accept="image/png,image/jpeg,image/webp" />
+          </label>
 
-      <label>
-        Zoom
-        <input id="zoom" type="range" min="0.5" max="3" step="0.01" value="1" />
-      </label>
-    </div>
+          <label>
+            Zoom
+            <input id="zoom" type="range" min="0.5" max="3" step="0.01" value="1" />
+          </label>
+        </div>
 
-    <canvas id="canvas" width="1080" height="1080"></canvas>
+        <canvas id="canvas" width="1080" height="1080"></canvas>
 
-    <div class="buttons">
-      <button id="download" disabled>Download Image</button>
-      <button id="reset" class="secondary" disabled>Reset Position</button>
-    </div>
+        <div class="buttons">
+          <button id="download" disabled>Download Image</button>
+          <button id="reset" class="secondary" disabled>Reset Position</button>
+        </div>
 
-    <div class="hint">
-      Drag the artwork to reposition it. Use the zoom slider to resize.
-    </div>
+        <div class="hint">
+          Drag the artwork to reposition it. Use the zoom slider to resize.
+        </div>
+      </div>
+
+      <aside class="panel tweet-panel">
+        <h2>Suggested Tweet</h2>
+        <p>
+          Copy this text and share it with your finished artist frame.
+        </p>
+
+        <textarea id="tweetText" class="tweet-box">I’m proud to be a Featured Artist at @Futurist_conf and now featured on @afyniti_ 🎨
+
+You can support my work by visiting Afyniti, completing my artist quests, and discovering the collection.
+
+Start here:
+https://app.afyniti.xyz/ecosystem/futurist</textarea>
+
+        <div class="tweet-actions">
+          <button id="copyTweet" class="green">Copy Tweet Text</button>
+        </div>
+
+        <div class="small-note">
+          Tip: add your finished image to the post after copying the text.
+        </div>
+      </aside>
+    </section>
   </main>
 
   <script>
@@ -150,6 +276,8 @@
     const zoomInput = document.getElementById("zoom");
     const downloadBtn = document.getElementById("download");
     const resetBtn = document.getElementById("reset");
+    const copyTweetBtn = document.getElementById("copyTweet");
+    const tweetText = document.getElementById("tweetText");
 
     const SIZE = 1080;
 
@@ -280,9 +408,24 @@
 
     downloadBtn.addEventListener("click", () => {
       const link = document.createElement("a");
-      link.download = "artist-social-frame.png";
+      link.download = "afyniti-featured-artist-frame.png";
       link.href = canvas.toDataURL("image/png");
       link.click();
+    });
+
+    copyTweetBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(tweetText.value);
+        copyTweetBtn.textContent = "Copied";
+      } catch (error) {
+        tweetText.select();
+        document.execCommand("copy");
+        copyTweetBtn.textContent = "Copied";
+      }
+
+      setTimeout(() => {
+        copyTweetBtn.textContent = "Copy Tweet Text";
+      }, 1800);
     });
 
     draw();
